@@ -1,0 +1,29 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+
+# ── 打包产物 ──
+build/
+dist/
+*.exe
+
+# ── 运行时数据（用户个人数据，不提交）──
+settings.json
+quotes.json
+memos.json
+data/
+instance.lock
+
+# ── 虚拟环境 ──
+venv/
+env/
+.venv/
+
+# ── IDE / 系统文件 ──
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

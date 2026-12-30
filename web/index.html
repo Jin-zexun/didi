@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>didi</title>
+<style>
+  :root {
+    --sidebar-w: 220px;
+    --sidebar-bg: #0d0f14;
+    --sidebar-hover: #1a1d25;
+    --sidebar-active: #1e2130;
+    --accent: #5e6ad2;
+    --accent-light: #eef0ff;
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --border: #e8eaef;
+    --text: #1a1d26;
+    --text2: #6b6f7b;
+    --text3: #999da8;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 2px 4px rgba(0,0,0,0.06);
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--sidebar-bg);
+    color: #c9cdd4;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 50;
+    overflow-y: auto;
+  }
+  .sidebar-brand {
+    padding: 24px 20px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .sidebar-brand .dot {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .sidebar-nav { flex:1; padding: 8px 12px; display:flex; flex-direction:column; gap:2px; }
+  .sidebar-nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: #9095a0;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: var(--transition);
+    cursor: pointer;
+    letter-spacing: -0.1px;
+  }
+  .sidebar-nav a:hover { background: var(--sidebar-hover); color: #d5d8e0; }
+  .sidebar-nav a.active { background: var(--sidebar-active); color: #fff; }
+  .sidebar-nav a .icon { font-size: 17px; width: 22px; text-align: center; }
+  .sidebar-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 12px;
+    color: #555;
+  }
+
+  /* ── Main Content ── */
+  .main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    padding: 32px 36px;
+    min-height: 100vh;
+  }
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+  .page-header { margin-bottom: 24px; }
+  .page-header h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
+  .page-header p { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .card-header {
+    font-size: 15px; font-weight: 600;
+    color: var(--text);
+    margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px;
+  }
+  .card-grid { display: grid; gap: 16px; }
+  .card-grid.cols2 { grid-template-columns: repeat(2, 1fr); }
+  .card-grid.cols3 { grid-template-columns: repeat(3, 1fr); }
+  .card-grid.cols4 { grid-template-columns: repeat(4, 1fr); }
+
+  /* ── Stat boxes ── */
+  .stat-box {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px 16px;
+    border: 1px solid transparent;
+    transition: var(--transition);
+  }
+  .stat-box:hover { border-color: var(--border); }
+  .stat-box .label { font-size: 12px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.3px; }
+  .stat-box .value { font-size: 20px; font-weight: 700; margin-top: 4px; letter-spacing: -0.3px; }
+  .stat-box .sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    border: none; border-radius: 8px;
+    font-size: 13px; font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(94,106,210,0.3); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #eef0f2; }
+  .btn-danger { background: #fef2f2; color: #dc2626; }
+  .btn-danger:hover { background: #fee2e2; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── Forms ── */
+  .input, .select {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+    outline: none;
+    transition: var(--transition);
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+  .input-search { padding-left: 34px; }
+  .search-wrap { position: relative; }
+  .search-wrap .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 14px; color: var(--text3); pointer-events: none;
+  }
+
+  /* ── Toggle ── */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--bg);
+    gap: 12px;
+  }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-label { font-size: 14px; font-weight: 500; }
+  .switch {
+    position: relative;
+    width: 42px; height: 24px;
+    background: #d1d5db;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+  .switch.on { background: var(--accent); }
+  .switch::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: var(--transition);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  }
+  .switch.on::after { left: 21px; }
+
+  /* ── Process List ── */
+  .proc-row {
+    display: flex; align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--bg);
+    font-size: 13px;
+  }
+  .proc-row:last-child { border-bottom: none; }
+  .proc-row input[type="checkbox"] { margin-right: 10px; accent-color: var(--accent); transform: scale(1.1); }
+  .proc-row .proc-name { flex: 1; }
+
+  /* ── Tags / Pills ── */
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500;
+  }
+  .tag-due { background: #fef2f2; color: #dc2626; }
+  .tag-pending { background: #fffbeb; color: #d97706; }
+  .tag-resolved { background: #f3f4f6; color: #9ca3af; }
+
+  /* ── Memo items ── */
+  .memo-item {
+    background: var(--bg);
+    border-left: 3px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 0 10px 10px 0;
+    transition: var(--transition);
+  }
+  .memo-item:hover { background: #eef0f2; }
+  .memo-item.due { border-left-color: #f87171; }
+  .memo-item.resolved { border-left-color: #d1d5db; opacity: 0.55; }
+  .memo-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .memo-title { font-weight: 600; font-size: 14px; }
+  .memo-content { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .memo-meta { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .memo-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .memo-list { display: flex; flex-direction: column; gap: 10px; }
+
+  /* ── Memo calendar ── */
+  .cal-nav-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 16px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: var(--transition); font-family: inherit;
+  }
+  .cal-nav-btn:hover { background: #eef0f2; }
+  .cal-title { font-size: 14px; font-weight: 600; color: var(--text); min-width: 110px; text-align: center; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-weekday { text-align: center; font-size: 12px; color: var(--text3); font-weight: 600; padding: 6px 0 4px; }
+  .cal-day {
+    position: relative; min-height: 62px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg); padding: 8px;
+    cursor: pointer; transition: var(--transition);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .cal-day:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(94,106,210,0.15); }
+  .cal-day.other { opacity: 0.35; cursor: default; }
+  .cal-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .cal-day.selected { background: var(--accent); border-color: var(--accent); }
+  .cal-day-num { font-size: 14px; font-weight: 600; color: var(--text); }
+  .cal-day.today .cal-day-num { color: var(--accent); }
+  .cal-day.selected .cal-day-num { color: #fff; }
+  .cal-badge {
+    position: absolute; top: 6px; right: 6px;
+    min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 9px; background: var(--accent);
+    color: #fff; font-size: 11px; font-weight: 700; line-height: 18px;
+    text-align: center;
+  }
+  .cal-day.selected .cal-badge { background: #fff; color: var(--accent); }
+
+  /* ── Charts area ── */
+  .chart-box {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .chart-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; color: var(--text3); padding: 40px 20px; font-size: 14px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);
+    z-index: 100;
+    justify-content: center; align-items: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 24px;
+    width: 90%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    animation: modalIn 0.2s ease;
+  }
+  @keyframes modalIn { from { opacity:0; transform:scale(0.95) translateY(10px); } to { opacity:1; transform:scale(1) translateY(0); } }
+  .modal h3 { margin-bottom: 16px; color: var(--text); font-size: 17px; font-weight: 700; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; margin-bottom: 4px; color: var(--text2); font-weight: 500; }
+  .form-group textarea { resize: vertical; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; top: 20px; right: 20px;
+    background: var(--card);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    z-index: 200;
+    max-width: 340px;
+    animation: slideIn 0.3s ease;
+  }
+  .toast.danger { border-left-color: #f87171; }
+  .toast-title { font-weight: 700; margin-bottom: 4px; font-size: 14px; }
+  .toast-msg { font-size: 13px; color: var(--text2); }
+  @keyframes slideIn { from { transform: translateX(100%); opacity:0; } to { transform: translateX(0); opacity:1; } }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .sidebar { width: 60px; }
+    .sidebar-brand { padding: 20px 10px; justify-content: center; }
+    .sidebar-brand span:not(.dot) { display: none; }
+    .sidebar-nav a { justify-content: center; padding: 10px; }
+    .sidebar-nav a span:not(.icon) { display: none; }
+    .sidebar-footer { text-align: center; }
+    .main { margin-left: 60px; padding: 20px 16px; }
+    :root { --sidebar-w: 60px; }
+    .card-grid.cols2, .card-grid.cols3, .card-grid.cols4 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ Sidebar ═══════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="dot">🔔</div>
+    <span>didi</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="active" data-page="overview" onclick="switchPage('overview')">
+      <span class="icon">📊</span> <span>系统概览</span>
+    </a>
+    <a data-page="processes" onclick="switchPage('processes')">
+      <span class="icon">💻</span> <span>进程监控</span>
+    </a>
+    <a data-page="stats" onclick="switchPage('stats')">
+      <span class="icon">📈</span> <span>使用统计</span>
+    </a>
+    <a data-page="memos" onclick="switchPage('memos')">
+      <span class="icon">📝</span> <span>备忘管理</span>
+    </a>
+    <a data-page="settings" onclick="switchPage('settings')">
+      <span class="icon">⚙️</span> <span>系统设置</span>
+    </a>
+    <a data-page="quotes" onclick="switchPage('quotes')">
+      <span class="icon">💬</span> <span>语录</span>
+    </a>
+    <a data-page="progress" onclick="switchPage('progress')">
+      <span class="icon">⏳</span> <span>进度条</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer" id="sidebarUptime">加载中...</div>
+</aside>
+
+<!-- ═══════════ Main Content ═══════════ -->
+<main class="main">
+
+  <!-- ── 系统概览 ── -->
+  <div class="page active" id="page-overview">
+    <div class="page-header">
+      <h2>系统概览</h2>
+      <p>当前运行状态与快捷操作</p>
+    </div>
+    <div class="card">
+      <div class="card-grid cols3">
+        <div class="stat-box">
+          <div class="label">运行时间</div>
+          <div class="value" id="ovUptime" style="color:var(--accent);">-</div>
+          <div class="sub">自上次启动以来</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">通知方式</div>
+          <div class="value" id="ovNotify" style="color:#059669;">-</div>
+          <div class="sub">当前通知渠道</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">定时通知</div>
+          <div class="value" id="ovTimer" style="color:#d97706;">-</div>
+          <div class="sub">半小时提醒状态</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-grid cols3">
+        <div class="stat-box" style="cursor:pointer;" onclick="switchPage('memos')">
+          <div class="label">活跃备忘</div>
+          <div class="value" id="ovMemoActive" style="color:#059669;">-</div>
+          <div class="sub">点击查看详情 →</div>
+        </div>
+        <div class="stat-box" style="cursor:pointer;" onclick="switchPage('processes')">
+          <div class="label">监控进程</div>
+          <div class="value" id="ovProcCount" style="color:var(--accent);">-</div>
+          <div class="sub">点击管理 →</div>
+        </div>
+        <div class="stat-box" style="cursor:pointer;" onclick="switchPage('stats')">
+          <div class="label">今日使用时长</div>
+          <div class="value" id="ovTodayUsage" style="color:#8b5cf6;">-</div>
+          <div class="sub">点击查看统计 →</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 进程监控 ── -->
+  <div class="page" id="page-processes">
+    <div class="page-header">
+      <h2>进程监控</h2>
+      <p>勾选需要监控使用时长和运行状态的进程</p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span>进程列表</span>
+        <div class="btn-group">
+          <button class="btn btn-secondary btn-sm" onclick="refreshProcesses()">🔄 刷新</button>
+          <button class="btn btn-primary btn-sm" onclick="switchPage('stats')">📊 使用统计</button>
+        </div>
+      </div>
+      <div class="search-wrap" style="margin-bottom:10px;">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="procSearchInput" class="input input-search" placeholder="搜索进程名…" oninput="filterProcessList()">
+      </div>
+      <div id="processList" style="max-height:360px;overflow-y:auto;"></div>
+      <div style="margin-top:14px;text-align:right;">
+        <button class="btn btn-primary" onclick="saveMonitored()">保存监控设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 使用统计 ── -->
+  <div class="page" id="page-stats">
+    <div class="page-header">
+      <h2>使用统计</h2>
+      <p>监控进程的使用时长汇总与趋势分析</p>
+    </div>
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn btn-primary btn-sm" data-days="1" onclick="loadStats(1)">今日</button>
+        <button class="btn btn-secondary btn-sm" data-days="7" onclick="loadStats(7)">近7天</button>
+        <button class="btn btn-secondary btn-sm" data-days="30" onclick="loadStats(30)">近30天</button>
+        <button class="btn btn-secondary btn-sm" data-days="90" onclick="loadStats(90)">近90天</button>
+        <span style="flex-grow:1;"></span>
+        <div class="search-wrap" style="width:160px;">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="statsSearchInput" class="input input-search" placeholder="筛选进程…" oninput="applyStatsFilter()">
+        </div>
+        <select id="statsSortBy" class="select" style="width:130px;" onchange="applyStatsFilter()">
+          <option value="duration">按时长排序</option>
+          <option value="sessions">按次数排序</option>
+        </select>
+      </div>
+    </div>
+    <div id="statsSummary" style="margin-bottom:16px;"></div>
+    <div class="card-grid cols2" id="statsCharts" style="margin-bottom:16px;">
+      <div class="chart-box">
+        <div class="chart-title">使用时长占比</div>
+        <div style="position:relative;height:280px;"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">每日使用趋势</div>
+        <div style="position:relative;height:280px;"><canvas id="barChart"></canvas></div>
+      </div>
+    </div>
+    <div id="statsNoData" style="display:none;"><div class="empty">暂无使用记录</div></div>
+    <div id="statsProcessList"></div>
+  </div>
+
+  <!-- ── 备忘管理 ── -->
+  <div class="page" id="page-memos">
+    <div class="page-header">
+      <h2>备忘管理</h2>
+      <p>创建和管理定时提醒</p>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span>📅 提醒日历</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="cal-nav-btn" onclick="calendarPrevMonth()" title="上个月">‹</button>
+          <span class="cal-title" id="calendarTitle">—</span>
+          <button class="cal-nav-btn" onclick="calendarNextMonth()" title="下个月">›</button>
+          <button class="btn btn-secondary btn-sm" onclick="calendarToday()">今天</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"><div class="empty">加载中…</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="btn-group" id="memoStats"></div>
+        <button class="btn btn-primary" onclick="openMemoModal()">+ 新建备忘</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span id="memoListTitle" style="font-size:13px;font-weight:600;color:var(--text2);">全部备忘</span>
+        <button class="btn btn-secondary btn-sm" id="memoShowAllBtn" style="display:none;" onclick="showAllMemos()">显示全部</button>
+      </div>
+      <div class="memo-list" id="memoList"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+
+  <!-- ── 系统设置 ── -->
+  <div class="page" id="page-settings">
+    <div class="page-header">
+      <h2>系统设置</h2>
+      <p>调整通知、启动项与监控参数</p>
+    </div>
+    <div class="card">
+      <div class="toggle-row">
+        <span class="toggle-label">启用半小时定时通知</span>
+        <div class="switch" id="timerSwitch" onclick="toggleTimer()"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">开机自启动</span>
+        <div class="switch" id="autoStartSwitch" onclick="toggleAutoStart()"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">进程监控提醒阈值</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="number" id="thresholdInput" value="30" min="1" class="input" style="width:80px;">
+          <span style="color:var(--text3);font-size:13px;">分钟</span>
+          <button class="btn btn-primary btn-sm" onclick="saveThreshold()">保存</button>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">闲置检测超时</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="number" id="idleTimeoutInput" value="5" min="0" class="input" style="width:80px;">
+          <span style="color:var(--text3);font-size:13px;">分钟（0=禁用）</span>
+          <button class="btn btn-primary btn-sm" onclick="saveIdleTimeout()">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 语录 ── -->
+  <div class="page" id="page-quotes">
+    <div class="page-header">
+      <h2>语录</h2>
+      <p>管理半小时定时提醒中随机展示的语录</p>
+    </div>
+    <div class="card">
+      <div class="card-header">➕ 新增语录</div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="quoteInput" class="input" style="flex:1;"
+               placeholder="输入一句语录…" onkeydown="if(event.key==='Enter')addQuote()">
+        <button class="btn btn-primary" onclick="addQuote()">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">📖 语录列表 <span id="quoteCount" style="font-size:13px;color:var(--text3);font-weight:500;"></span></div>
+      <div id="quoteList"></div>
+    </div>
+  </div>
+
+  <!-- ── 进度条 ── -->
+  <div class="page" id="page-progress">
+    <div class="page-header">
+      <h2>进度条</h2>
+      <p>模拟任务进度演示：文件上传 / 下载 / 安装 / 数据处理</p>
+    </div>
+    <iframe src="/progress.html" title="进度条"
+            style="width:100%;height:calc(100vh - 170px);border:none;border-radius:var(--radius);display:block;"></iframe>
+  </div>
+
+</main>
+
+<!-- ═══════════ Modals ═══════════ -->
+<!-- 新建备忘 -->
+<div class="modal-overlay" id="memoModal">
+  <div class="modal">
+    <h3>新建备忘</h3>
+    <div class="form-group">
+      <label>标题</label>
+      <input type="text" id="memoTitle" class="input" placeholder="请输入备忘标题">
+    </div>
+    <div class="form-group">
+      <label>内容</label>
+      <textarea id="memoContent" class="input" rows="3" placeholder="请输入备忘内容"></textarea>
+    </div>
+    <div class="form-group">
+      <label>提醒时间</label>
+      <input type="datetime-local" id="memoTime" class="input">
+    </div>
+    <div class="form-group">
+      <label>重复周期</label>
+      <select id="memoRecurrence" class="select">
+        <option value="">不重复</option>
+        <option value="daily">每天</option>
+        <option value="weekly">每周</option>
+        <option value="monthly">每月</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeMemoModal()">取消</button>
+      <button class="btn btn-primary" onclick="createMemo()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 推迟备忘 -->
+<div class="modal-overlay" id="postponeModal">
+  <div class="modal">
+    <h3>推迟提醒</h3>
+    <div class="form-group">
+      <label>推迟时间（分钟）</label>
+      <select id="postponeMinutes" class="select">
+        <option value="5">5 分钟</option>
+        <option value="15">15 分钟</option>
+        <option value="30" selected>30 分钟</option>
+        <option value="60">1 小时</option>
+        <option value="120">2 小时</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closePostponeModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmPostpone()">确认推迟</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+// ═══════════════════════════════════════════
+// 页面导航
+// ═══════════════════════════════════════════
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+
+  const pageEl = document.getElementById('page-' + name);
+  if (pageEl) pageEl.classList.add('active');
+  const navEl = document.querySelector(`.sidebar-nav a[data-page="${name}"]`);
+  if (navEl) navEl.classList.add('active');
+
+  if (name === 'stats') loadStats(currentStatsDays || 7);
+  if (name === 'overview') loadOverview();
+  if (name === 'quotes') loadQuotes();
+  if (name === 'memos') loadMemos();
+}
+
+// ═══════════════════════════════════════════
+// 工具函数
+// ═══════════════════════════════════════════
+const API = '';
+
+async function api(path, options = {}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  return res.json();
+}
+
+function showToast(title, msg, danger = false) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (danger ? ' danger' : '');
+  t.innerHTML = `<div class="toast-title">${title}</div><div class="toast-msg">${msg}</div>`;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity 0.3s'; setTimeout(() => t.remove(), 300); }, 4000);
+}
+
+function formatTime(ts) {
+  const d = new Date(ts * 1000);
+  return d.toLocaleString('zh-CN');
+}
+
+// ═══════════════════════════════════════════
+// 系统概览
+// ═══════════════════════════════════════════
+async function loadOverview() {
+  try {
+    const s = await api('/api/status');
+    document.getElementById('ovUptime').textContent = s.uptime;
+    document.getElementById('ovNotify').textContent = s.notify_method;
+    document.getElementById('ovTimer').textContent = s.timer_enabled ? '已开启' : '已关闭';
+    document.getElementById('sidebarUptime').textContent = '运行 ' + s.uptime;
+
+    const [memos, mons] = await Promise.all([
+      api('/api/memos'),
+      api('/api/processes/monitored')
+    ]);
+    document.getElementById('ovMemoActive').textContent = (memos.stats?.active || 0) + ' 条';
+    document.getElementById('ovProcCount').textContent = (mons.monitored || []).length + ' 个';
+
+    try {
+      const stats = await api('/api/processes/stats?days=1');
+      const byDate = stats.by_date || {};
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const todayData = byDate[todayKey] || {};
+      let todayTotal = 0;
+      Object.values(todayData).forEach(v => { todayTotal += v.duration; });
+      document.getElementById('ovTodayUsage').textContent = formatDuration(todayTotal);
+    } catch(e) {
+      document.getElementById('ovTodayUsage').textContent = '-';
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function loadStatus() {
+  try {
+    const s = await api('/api/status');
+    document.getElementById('sidebarUptime').textContent = '运行 ' + s.uptime;
+    document.getElementById('timerSwitch').classList.toggle('on', s.timer_enabled);
+    document.getElementById('autoStartSwitch').classList.toggle('on', s.auto_start);
+  } catch(e) { console.error(e); }
+}
+
+// ═══════════════════════════════════════════
+// 设置
+// ═══════════════════════════════════════════
+async function toggleTimer() {
+  const sw = document.getElementById('timerSwitch');
+  const on = !sw.classList.contains('on');
+  await api('/api/settings', { method:'POST', body: JSON.stringify({ timer_enabled: on }) });
+  loadStatus();
+}
+
+async function toggleAutoStart() {
+  const sw = document.getElementById('autoStartSwitch');
+  const on = !sw.classList.contains('on');
+  const r = await api('/api/autostart', { method:'POST', body: JSON.stringify({ enabled: on }) });
+  if (r.success) {
+    showToast('成功', on ? '已开启开机自启动' : '已关闭开机自启动');
+  } else {
+    showToast('失败', '无法修改开机自启动设置', true);
+    loadStatus();
+  }
+}
+
+async function saveThreshold() {
+  const minutes = parseInt(document.getElementById('thresholdInput').value) || 30;
+  await api('/api/processes/threshold', { method:'POST', body: JSON.stringify({ minutes }) });
+  showToast('成功', `阈值已设置为 ${minutes} 分钟`);
+}
+
+async function saveIdleTimeout() {
+  const minutes = parseInt(document.getElementById('idleTimeoutInput').value) || 5;
+  await api('/api/processes/idle_timeout', { method:'POST', body: JSON.stringify({ minutes }) });
+  showToast('成功', minutes === 0 ? '闲置检测已禁用' : `闲置超时已设置为 ${minutes} 分钟`);
+}
+
+// ═══════════════════════════════════════════
+// 语录
+// ═══════════════════════════════════════════
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function loadQuotes() {
+  try {
+    const data = await api('/api/quotes');
+    const quotes = data.quotes || [];
+    document.getElementById('quoteCount').textContent = `共 ${quotes.length} 条`;
+    const list = document.getElementById('quoteList');
+    if (quotes.length === 0) {
+      list.innerHTML = '<div class="empty">暂无语录，点击上方添加</div>';
+      return;
+    }
+    list.innerHTML = quotes.map((q, i) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid var(--bg);font-size:14px;">
+        <div style="flex:1;">
+          <span style="color:var(--text3);font-size:12px;margin-right:8px;">${i + 1}.</span>
+          <span>${escapeHtml(q)}</span>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteQuote(${i})">删除</button>
+      </div>
+    `).join('');
+  } catch(e) { console.error(e); }
+}
+
+async function addQuote() {
+  const input = document.getElementById('quoteInput');
+  const text = input.value.trim();
+  if (!text) { showToast('错误', '请输入语录内容', true); return; }
+  const r = await api('/api/quotes', { method:'POST', body: JSON.stringify({ text }) });
+  if (r.success) {
+    showToast('成功', '语录已添加');
+    input.value = '';
+    loadQuotes();
+  } else {
+    showToast('错误', r.error || '添加失败', true);
+  }
+}
+
+async function deleteQuote(index) {
+  if (!confirm('确定删除这条语录？')) return;
+  const r = await api(`/api/quotes/${index}`, { method:'DELETE' });
+  if (r.success) { showToast('成功', '语录已删除'); loadQuotes(); }
+  else showToast('错误', r.error || '删除失败', true);
+}
+
+// ═══════════════════════════════════════════
+// 备忘
+// ═══════════════════════════════════════════
+// ── 备忘数据与日历状态 ──
+let allMemos = [];
+const calState = { year: 0, month: 0, selected: null };
+
+function memoDayKey(ts) {
+  const d = new Date(ts * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+async function loadMemos() {
+  try {
+    const data = await api('/api/memos');
+    const stats = data.stats;
+    const statPills = ['total','active','due','resolved'].map(k => {
+      const labels = { total:'总计', active:'活跃', due:'到期', resolved:'已解决' };
+      const colors = { total:'#5e6ad2', active:'#059669', due:'#dc2626', resolved:'#9ca3af' };
+      return `<span style="padding:4px 10px;background:${colors[k]}15;color:${colors[k]};border-radius:12px;font-size:12px;font-weight:600;">${labels[k]} ${stats[k]}</span>`;
+    }).join(' ');
+    document.getElementById('memoStats').innerHTML = statPills;
+
+    allMemos = data.memos || [];
+
+    // 首次进入时定位到今天所在月份
+    if (calState.year === 0) {
+      const now = new Date();
+      calState.year = now.getFullYear();
+      calState.month = now.getMonth();
+    }
+
+    renderCalendar();
+  } catch(e) { console.error(e); }
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  const { year, month } = calState;
+  document.getElementById('calendarTitle').textContent = `${year}年${month + 1}月`;
+
+  const firstWeekday = new Date(year, month, 1).getDay(); // 0 = 周日
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+
+  // 统计每天的有效提醒数量
+  const countMap = {};
+  allMemos.forEach(m => {
+    const eff = m.snooze_until || m.postpone_time || m.reminder_time;
+    if (!eff) return;
+    const key = memoDayKey(eff);
+    countMap[key] = (countMap[key] || 0) + 1;
+  });
+
+  const todayKey = memoDayKey(Date.now() / 1000);
+
+  let html = '';
+  ['日','一','二','三','四','五','六'].forEach(w => { html += `<div class="cal-weekday">${w}</div>`; });
+
+  // 上个月末尾补齐
+  for (let i = firstWeekday - 1; i >= 0; i--) {
+    html += `<div class="cal-day other"><div class="cal-day-num">${daysInPrev - i}</div></div>`;
+  }
+
+  // 本月
+  for (let d = 1; d <= daysInMonth; d++) {
+    const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const cnt = countMap[key] || 0;
+    const cls = ['cal-day'];
+    if (key === todayKey) cls.push('today');
+    if (key === calState.selected) cls.push('selected');
+    const badge = cnt > 0 ? `<span class="cal-badge">${cnt}</span>` : '';
+    html += `<div class="${cls.join(' ')}" onclick="selectCalendarDate('${key}')"><div class="cal-day-num">${d}</div>${badge}</div>`;
+  }
+
+  // 下个月开头补齐
+  const totalCells = firstWeekday + daysInMonth;
+  const tail = (7 - (totalCells % 7)) % 7;
+  for (let d = 1; d <= tail; d++) {
+    html += `<div class="cal-day other"><div class="cal-day-num">${d}</div></div>`;
+  }
+
+  grid.innerHTML = html;
+  renderMemoList();
+}
+
+function selectCalendarDate(key) {
+  calState.selected = (calState.selected === key) ? null : key;
+  renderCalendar();
+}
+
+function showAllMemos() {
+  calState.selected = null;
+  renderCalendar();
+}
+
+function calendarPrevMonth() {
+  calState.month -= 1;
+  if (calState.month < 0) { calState.month = 11; calState.year -= 1; }
+  renderCalendar();
+}
+
+function calendarNextMonth() {
+  calState.month += 1;
+  if (calState.month > 11) { calState.month = 0; calState.year += 1; }
+  renderCalendar();
+}
+
+function calendarToday() {
+  const now = new Date();
+  calState.year = now.getFullYear();
+  calState.month = now.getMonth();
+  calState.selected = memoDayKey(Date.now() / 1000);
+  renderCalendar();
+}
+
+function renderMemoList() {
+  const list = document.getElementById('memoList');
+  const now = Date.now() / 1000;
+  let memos = allMemos;
+  const sel = calState.selected;
+
+  if (sel) {
+    memos = memos.filter(m => {
+      const eff = m.snooze_until || m.postpone_time || m.reminder_time;
+      return eff && memoDayKey(eff) === sel;
+    });
+  }
+
+  document.getElementById('memoListTitle').textContent = sel ? `${sel} 的提醒` : '全部备忘';
+  document.getElementById('memoShowAllBtn').style.display = sel ? 'inline-flex' : 'none';
+
+  if (memos.length === 0) {
+    list.innerHTML = `<div class="empty">${sel ? '这一天没有提醒' : '暂无备忘'}</div>`;
+    return;
+  }
+
+  list.innerHTML = memos.map(m => {
+    const isResolved = m.status === '已解决';
+    const effTime = m.snooze_until || m.postpone_time || m.reminder_time;
+    const isDue = !isResolved && (effTime || 0) <= now;
+    const tag = isResolved ? '<span class="tag tag-resolved">已解决</span>' :
+                isDue ? '<span class="tag tag-due">已到期</span>' :
+                '<span class="tag tag-pending">未到期</span>';
+    const recLabel = { daily:'每天', weekly:'每周', monthly:'每月' }[m.recurrence] || '';
+    const recBadge = recLabel ? `<span class="tag" style="background:#eef0ff;color:var(--accent);">🔄 ${recLabel}</span>` : '';
+    const cls = isResolved ? 'resolved' : (isDue ? 'due' : '');
+    const time = formatTime(effTime);
+    const hasRecurrence = m.recurrence && !isResolved;
+    return `
+      <div class="memo-item ${cls}">
+        <div class="memo-header">
+          <div class="memo-title">${m.title}${tag}${recBadge}</div>
+          <div class="memo-actions">
+            ${hasRecurrence ? `
+              <button class="btn btn-secondary btn-sm" onclick="stopRecurrence(${m.id})">停止重复</button>
+            ` : ''}
+            ${!isResolved ? `
+              <button class="btn btn-primary btn-sm" onclick="postponeMemo(${m.id})">推迟</button>
+              <button class="btn btn-secondary btn-sm" onclick="resolveMemo(${m.id})">解决</button>
+            ` : `
+              <button class="btn btn-secondary btn-sm" onclick="reopenMemo(${m.id})">重开</button>
+            `}
+            <button class="btn btn-danger btn-sm" onclick="deleteMemo(${m.id})">删除</button>
+          </div>
+        </div>
+        ${m.content ? `<div class="memo-content">${m.content}</div>` : ''}
+        <div class="memo-meta">提醒时间: ${time}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openMemoModal() {
+  document.getElementById('memoTitle').value = '';
+  document.getElementById('memoContent').value = '';
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 30);
+  document.getElementById('memoTime').value = now.toISOString().slice(0, 16);
+  document.getElementById('memoModal').classList.add('show');
+}
+function closeMemoModal() { document.getElementById('memoModal').classList.remove('show'); }
+
+async function createMemo() {
+  const title = document.getElementById('memoTitle').value.trim();
+  const content = document.getElementById('memoContent').value.trim();
+  const timeStr = document.getElementById('memoTime').value;
+  const recurrence = document.getElementById('memoRecurrence').value || null;
+  if (!title) { showToast('错误', '请输入标题', true); return; }
+  if (!timeStr) { showToast('错误', '请选择提醒时间', true); return; }
+  const ts = new Date(timeStr).getTime() / 1000;
+  const r = await api('/api/memos', { method:'POST', body: JSON.stringify({ title, content, reminder_time: ts, recurrence }) });
+  if (r.success) { showToast('成功', '备忘已创建'); closeMemoModal(); loadMemos(); }
+  else showToast('错误', r.error || '创建失败', true);
+}
+
+async function deleteMemo(id) {
+  if (!confirm('确定删除这条备忘？')) return;
+  const r = await api(`/api/memos/${id}`, { method:'DELETE' });
+  if (r.success) { showToast('成功', '备忘已删除'); loadMemos(); }
+}
+async function resolveMemo(id) {
+  const r = await api(`/api/memos/${id}/resolve`, { method:'POST' });
+  if (r.success) { showToast('成功', '备忘已解决'); loadMemos(); }
+}
+async function stopRecurrence(id) {
+  if (!confirm('确定停止此周期提醒？将不再重复。')) return;
+  const r = await api(`/api/memos/${id}/stop_recurrence`, { method:'POST' });
+  if (r.success) { showToast('成功', '周期已停止'); loadMemos(); }
+}
+async function reopenMemo(id) {
+  const r = await api(`/api/memos/${id}/reopen`, { method:'POST' });
+  if (r.success) { showToast('成功', '备忘已重新打开'); loadMemos(); }
+}
+
+let currentPostponeId = null;
+function postponeMemo(id) {
+  currentPostponeId = id;
+  document.getElementById('postponeModal').classList.add('show');
+}
+function closePostponeModal() {
+  document.getElementById('postponeModal').classList.remove('show');
+  currentPostponeId = null;
+}
+async function confirmPostpone() {
+  if (!currentPostponeId) return;
+  const minutes = parseInt(document.getElementById('postponeMinutes').value);
+  const r = await api(`/api/memos/${currentPostponeId}/postpone`, {
+    method:'POST', body: JSON.stringify({ minutes })
+  });
+  if (r.success) { showToast('成功', `已推迟 ${minutes} 分钟`); closePostponeModal(); loadMemos(); }
+}
+
+// ═══════════════════════════════════════════
+// 进程监控
+// ═══════════════════════════════════════════
+let allProcesses = [];
+let allProcNames = [];
+let allMonitored = new Set();
+
+async function loadProcesses() {
+  try {
+    const [procData, monData] = await Promise.all([
+      api('/api/processes'),
+      api('/api/processes/monitored')
+    ]);
+    allProcesses = procData.processes || [];
+    allMonitored = new Set(monData.monitored || []);
+    document.getElementById('thresholdInput').value = monData.threshold || 30;
+    document.getElementById('idleTimeoutInput').value = monData.idle_timeout || 5;
+    allProcNames = [...new Set(allProcesses.map(p => p.name))].sort();
+    renderProcessList(allProcNames);
+  } catch(e) { console.error(e); }
+}
+
+function filterProcessList() {
+  const keyword = document.getElementById('procSearchInput').value.trim().toLowerCase();
+  renderProcessList(keyword ? allProcNames.filter(n => n.toLowerCase().includes(keyword)) : allProcNames);
+}
+
+function renderProcessList(names) {
+  document.getElementById('processList').innerHTML = names.map(name => `
+    <div class="proc-row">
+      <input type="checkbox" value="${name}" ${allMonitored.has(name) ? 'checked' : ''}>
+      <span class="proc-name">${name}</span>
+    </div>
+  `).join('');
+}
+
+function refreshProcesses() {
+  loadProcesses();
+  showToast('提示', '进程列表已刷新');
+}
+
+async function saveMonitored() {
+  const visibleChecked = new Set([...document.querySelectorAll('#processList input:checked')].map(i => i.value));
+  const visibleAll = new Set([...document.querySelectorAll('#processList input')].map(i => i.value));
+  const final = new Set(visibleChecked);
+  allMonitored.forEach(name => { if (!visibleAll.has(name)) final.add(name); });
+  const checked = [...final];
+  const r = await api('/api/processes/monitored', { method:'POST', body: JSON.stringify({ names: checked }) });
+  if (r.success) { allMonitored = final; showToast('成功', `已保存监控 ${checked.length} 个进程`); }
+}
+
+// ═══════════════════════════════════════════
+// 使用统计
+// ═══════════════════════════════════════════
+let currentStatsDays = 7;
+let pieChart = null, barChart = null, statsRawData = null;
+
+function destroyCharts() {
+  if (pieChart) { pieChart.destroy(); pieChart = null; }
+  if (barChart) { barChart.destroy(); barChart = null; }
+}
+
+function formatDuration(seconds) {
+  seconds = Math.round(seconds);
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = seconds % 60;
+  if (h > 0) return `${h}小时${m}分`;
+  if (m > 0) return `${m}分${s}秒`;
+  return `${s}秒`;
+}
+function formatDurationShort(seconds) {
+  seconds = Math.round(seconds);
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h${m}m`;
+  if (m > 0) return `${m}m`;
+  return '<1m';
+}
+
+const PROCESS_COLORS = [
+  '#5e6ad2','#059669','#d97706','#dc2626','#7c3aed',
+  '#0891b2','#4f46e5','#b45309','#0d9488','#c026d3',
+  '#2563eb','#ea580c','#16a34a','#9333ea','#db2777'
+];
+
+async function loadStats(days) {
+  currentStatsDays = days;
+  document.querySelectorAll('#page-stats .btn[data-days]').forEach(btn => {
+    const d = parseInt(btn.dataset.days);
+    btn.className = (d === days) ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+  });
+  destroyCharts();
+  document.getElementById('statsSummary').innerHTML = '<div class="empty">加载中…</div>';
+  document.getElementById('statsProcessList').innerHTML = '';
+  document.getElementById('statsCharts').style.display = 'grid';
+  document.getElementById('statsNoData').style.display = 'none';
+  try {
+    statsRawData = await api(`/api/processes/stats?days=${days}`);
+    applyStatsFilter();
+  } catch(e) {
+    document.getElementById('statsSummary').innerHTML = '<div class="empty">加载失败</div>';
+  }
+}
+
+function applyStatsFilter() {
+  if (!statsRawData) return;
+  const keyword = document.getElementById('statsSearchInput').value.trim().toLowerCase();
+  const sortBy = document.getElementById('statsSortBy').value;
+  let byProcess = {}, byDate = statsRawData.by_date || {};
+  const rawByProcess = statsRawData.by_process || {};
+  Object.keys(rawByProcess).forEach(name => {
+    if (!keyword || name.toLowerCase().includes(keyword)) byProcess[name] = rawByProcess[name];
+  });
+  if (keyword) {
+    const fbd = {};
+    Object.keys(byDate).forEach(date => {
+      const fd = {};
+      Object.keys(byDate[date]).forEach(name => { if (name.toLowerCase().includes(keyword)) fd[name] = byDate[date][name]; });
+      if (Object.keys(fd).length > 0) fbd[date] = fd;
+    });
+    byDate = fbd;
+  }
+  renderStats({
+    days: statsRawData.days, by_process: byProcess, by_date: byDate,
+    total_sessions: Object.values(byProcess).reduce((s, p) => s + p.sessions, 0)
+  }, sortBy);
+}
+
+function renderStats(data, sortBy) {
+  const byProcess = data.by_process || {}, byDate = data.by_date || {};
+  const processNames = Object.keys(byProcess);
+  const totalDuration = processNames.reduce((s, p) => s + byProcess[p].duration, 0);
+  const totalSessions = data.total_sessions;
+
+  document.getElementById('statsSummary').innerHTML = `
+    <div class="card-grid cols4">
+      <div class="stat-box"><div class="label">总使用时长</div><div class="value" style="color:var(--accent);">${formatDuration(totalDuration)}</div></div>
+      <div class="stat-box"><div class="label">总使用次数</div><div class="value" style="color:#059669;">${totalSessions} 次</div></div>
+      <div class="stat-box"><div class="label">进程数</div><div class="value" style="color:#d97706;">${processNames.length} 个</div></div>
+      <div class="stat-box"><div class="label">统计天数</div><div class="value" style="color:#7c3aed;">${data.days} 天</div></div>
+    </div>`;
+
+  if (processNames.length === 0) {
+    document.getElementById('statsCharts').style.display = 'none';
+    document.getElementById('statsNoData').style.display = 'block';
+    document.getElementById('statsProcessList').innerHTML = '';
+    return;
+  }
+  document.getElementById('statsCharts').style.display = 'grid';
+  document.getElementById('statsNoData').style.display = 'none';
+
+  const sorted = processNames.slice().sort((a, b) =>
+    sortBy === 'sessions' ? byProcess[b].sessions - byProcess[a].sessions : byProcess[b].duration - byProcess[a].duration
+  );
+
+  // 饼图
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+  pieChart = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: sorted.map(n => n.replace('.exe','')),
+      datasets: [{
+        data: sorted.map(n => byProcess[n].duration),
+        backgroundColor: sorted.map((_,i) => PROCESS_COLORS[i % PROCESS_COLORS.length]),
+        borderColor: '#fff', borderWidth: 2, hoverBorderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom', labels: {
+            padding: 14, usePointStyle: true, pointStyleWidth: 8, font: { size: 12 },
+            generateLabels: function(chart) {
+              return chart.data.labels.map((l,i) => ({
+                text: `${l}  ${formatDurationShort(chart.data.datasets[0].data[i])}`,
+                fillStyle: chart.data.datasets[0].backgroundColor[i],
+                strokeStyle: chart.data.datasets[0].backgroundColor[i],
+                lineWidth: 0, hidden: false, index: i, pointStyle: 'circle'
+              }));
+            }
+          }
+        },
+        tooltip: { callbacks: { label: ctx => {
+          const total = ctx.dataset.data.reduce((a,b) => a+b, 0);
+          const pct = total > 0 ? Math.round(ctx.parsed/total*1000)/10 : 0;
+          return ` ${ctx.label}: ${formatDuration(ctx.parsed)} (${pct}%)`;
+        }}}
+      }
+    }
+  });
+
+  // 柱状图
+  const barCtx = document.getElementById('barChart').getContext('2d');
+  const dateKeys = Object.keys(byDate).sort();
+  barChart = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: dateKeys.map(d => d.slice(5)),
+      datasets: sorted.map((name,i) => ({
+        label: name.replace('.exe',''),
+        data: dateKeys.map(d => { const p = byDate[d]||{}; return p[name] ? p[name].duration/3600 : 0; }),
+        backgroundColor: PROCESS_COLORS[i % PROCESS_COLORS.length],
+        borderRadius: 4
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, pointStyleWidth: 8, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} 小时` } }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: { stacked: true, title: { display: true, text: '小时', font: { size: 11 } },
+          ticks: { font: { size: 11 }, callback: v => v+'h' }, grid: { color: '#f0f2f5' } }
+      }
+    }
+  });
+
+  // 日期明细
+  let listHtml = '<div class="card"><div class="card-header">📅 按日期明细</div>';
+  const datesDesc = Object.keys(byDate).sort().reverse();
+  if (datesDesc.length === 0) {
+    listHtml += '<div class="empty">暂无记录</div>';
+  } else {
+    datesDesc.forEach(date => {
+      const procs = byDate[date];
+      const dayTotal = Object.values(procs).reduce((s,v) => s+v.duration, 0);
+      const items = Object.entries(procs).sort((a,b) => b[1].duration - a[1].duration);
+      listHtml += `
+        <div style="background:var(--bg);border-radius:10px;padding:10px 14px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="font-weight:600;font-size:13px;">${date}</span>
+            <span style="font-size:12px;color:var(--accent);font-weight:600;">合计 ${formatDuration(dayTotal)}</span>
+          </div>
+          ${items.map(([n,v]) => `
+            <div style="font-size:12px;color:var(--text2);padding:2px 0;display:flex;justify-content:space-between;">
+              <span>· ${n}</span><span style="color:var(--text3);">${formatDuration(v.duration)} (${v.sessions}次)</span>
+            </div>`).join('')}
+        </div>`;
+    });
+  }
+  listHtml += '</div>';
+  document.getElementById('statsProcessList').innerHTML = listHtml;
+}
+
+// ═══════════════════════════════════════════
+// WebSocket
+// ═══════════════════════════════════════════
+function connectSocket() {
+  try {
+    const socket = io();
+    socket.on('memos_updated', () => loadMemos());
+    socket.on('memo_alert', memo => { showToast('🔔 备忘提醒', memo.title, true); loadMemos(); });
+    socket.on('process_alert', data => {
+      showToast('⏱️ 进程提醒', `进程 ${data.process_name} 已运行 ${data.run_time}`, true);
+    });
+  } catch(e) { console.log('WebSocket 不可用，使用轮询'); }
+}
+
+// ═══════════════════════════════════════════
+// 初始化
+// ═══════════════════════════════════════════
+loadOverview();
+loadStatus();
+loadMemos();
+loadProcesses();
+connectSocket();
+setInterval(loadStatus, 5000);
+setInterval(loadMemos, 10000);
+</script>
+</body>
+</html>

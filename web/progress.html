@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>didi · 进度条</title>
+<style>
+  :root{
+    --font:'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    font-family:var(--font);
+    background:var(--bg-image);
+    background-attachment:fixed;
+    color:var(--text);
+    transition:color .3s ease, background .4s ease;
+  }
+
+  body[data-theme="dark"]{
+    --bg-image:radial-gradient(1200px 600px at 18% -10%, #1b2a55 0%, transparent 60%),
+                radial-gradient(1000px 520px at 100% 110%, #3a1d4d 0%, transparent 55%),
+                #0b1020;
+    --text:#e8ecf7;
+    --muted:#8a93ad;
+    --card:rgba(23,29,50,0.72);
+    --card-border:rgba(255,255,255,0.08);
+    --track:rgba(255,255,255,0.08);
+    --bar:linear-gradient(90deg,#4f7cff 0%, #a06bff 55%, #ff5ea8 100%);
+    --glow:0 0 24px rgba(124,116,255,0.55);
+    --accent:#5b6eff;
+    --btn-primary:#5b6eff;
+    --btn-primary-text:#ffffff;
+    --shadow:0 30px 80px rgba(0,0,0,0.5);
+    --glass-blur:0px;
+  }
+
+  body[data-theme="light"]{
+    --bg-image:linear-gradient(180deg,#f7f9fc 0%, #eef2f8 100%);
+    --text:#1b2434;
+    --muted:#667085;
+    --card:#ffffff;
+    --card-border:#e7ecf3;
+    --track:#e8edf4;
+    --bar:linear-gradient(90deg,#2f7bff 0%, #38c8ff 100%);
+    --glow:0 0 18px rgba(47,123,255,0.35);
+    --accent:#2f7bff;
+    --btn-primary:#2f7bff;
+    --btn-primary-text:#ffffff;
+    --shadow:0 30px 70px rgba(30,50,90,0.12);
+    --glass-blur:0px;
+  }
+
+  body[data-theme="glass"]{
+    --bg-image:linear-gradient(135deg,#a18cd1 0%, #fbc2eb 30%, #c2e9fb 70%, #a1c4fd 100%);
+    --text:#2b2440;
+    --muted:#5d5470;
+    --card:rgba(255,255,255,0.28);
+    --card-border:rgba(255,255,255,0.55);
+    --track:rgba(255,255,255,0.42);
+    --bar:linear-gradient(90deg,#667eea 0%, #764ba2 100%);
+    --glow:0 0 24px rgba(118,75,162,0.35);
+    --accent:#6d5bca;
+    --btn-primary:linear-gradient(90deg,#667eea,#764ba2);
+    --btn-primary-text:#ffffff;
+    --shadow:0 30px 70px rgba(90,70,150,0.28);
+    --glass-blur:22px;
+  }
+
+  .card{
+    width:min(720px,100%);
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:22px;
+    padding:34px 36px;
+    box-shadow:var(--shadow);
+    backdrop-filter:blur(var(--glass-blur));
+    -webkit-backdrop-filter:blur(var(--glass-blur));
+    color:var(--text);
+    position:relative;
+    overflow:hidden;
+  }
+
+  h1{ margin:0; font-size:26px; font-weight:800; letter-spacing:.3px; }
+
+  .card-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .settings-btn{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--track); color:var(--text);
+    border:none; padding:8px 14px; border-radius:999px;
+    font-size:14px; font-weight:500; font-family:var(--font); cursor:pointer;
+    transition:background .18s ease, transform .18s ease;
+    white-space:nowrap;
+  }
+  .settings-btn:hover{ background:var(--card-border); }
+  .settings-btn:active{ transform:scale(.97); }
+  .settings-btn svg{ display:block; }
+
+  .group label{ display:block; font-size:13px; color:var(--muted); margin-bottom:8px; }
+  .group label b{ color:var(--text); font-weight:700; }
+
+  .seg{ display:inline-flex; gap:6px; background:var(--track); padding:4px; border-radius:12px; flex-wrap:wrap; }
+  .seg button{
+    border:none; background:transparent; color:var(--muted);
+    padding:8px 14px; border-radius:9px; cursor:pointer;
+    font-size:14px; font-family:var(--font); transition:all .18s ease;
+  }
+  .seg button:hover{ color:var(--text); }
+  .seg button.active{ background:var(--accent); color:#fff; box-shadow:0 3px 10px rgba(0,0,0,.18); font-weight:600; }
+
+  input[type=range]{ width:100%; accent-color:var(--accent); cursor:pointer; }
+
+  .group-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .group-head label{ margin-bottom:0; }
+  .dur{ color:var(--text); font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
+
+  .time-row{ display:flex; align-items:center; gap:12px; }
+  .time-row input[type=range]{ flex:1; }
+  .time-row input[type=number]{ width:88px; }
+  .unit{ color:var(--muted); font-size:13px; white-space:nowrap; }
+
+  .presets{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .preset{
+    background:var(--track); color:var(--muted); border:1px solid var(--card-border);
+    border-radius:999px; padding:5px 11px; font-size:12px; font-weight:600;
+    cursor:pointer; transition:all .18s ease;
+  }
+  .preset:hover{ color:var(--text); border-color:var(--accent); }
+  .preset.active{ background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .hint{ margin-top:8px; font-size:11px; color:var(--muted); }
+
+  input[type=number]{
+    background:var(--track); border:1px solid var(--card-border); color:var(--text);
+    border-radius:10px; padding:7px 10px; font-size:14px; font-family:var(--font);
+    text-align:right; font-variant-numeric:tabular-nums;
+  }
+  input[type=number]:focus{ outline:none; border-color:var(--accent); }
+
+  .progress-area{ margin-top:30px; }
+
+  .bar-top{ position:relative; display:flex; justify-content:center; align-items:center; margin-bottom:10px; }
+  .badge{
+    background:var(--track); color:var(--text); padding:5px 14px;
+    border-radius:999px; font-size:13px; font-weight:600;
+  }
+  .percent{ position:absolute; right:0; top:50%; transform:translateY(-50%); font-size:34px; font-weight:800; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+
+  .bar-wrap{ position:relative; height:14px; transform:translateZ(0); }
+  .runner{
+    position:absolute; top:50%; left:0%;
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+    z-index:2;
+  }
+  .runner-body{
+    display:block;
+    width:22px; height:22px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffffff, var(--accent) 48%, rgba(0,0,0,.18));
+    box-shadow:0 0 14px var(--glow), 0 0 0 4px rgba(255,255,255,.25);
+  }
+  body[data-runner="car"] .runner{
+    transform:translate(-50%, calc(-50% - 16px));
+  }
+  body[data-runner="car"] .runner-body{
+    width:50px; height:50px;
+    background:none;
+    box-shadow:none;
+    position:relative;
+  }
+  body[data-runner="car"] .runner-body::before{
+    content:'🏎️';
+    font-size:50px;
+    line-height:1;
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%) scaleX(-1);
+  }
+  .bar-tail{
+    position:absolute;
+    top:50%;
+    left:0%;
+    width:var(--tail, 40px);
+    height:60%;
+    transform:translate(-100%,-50%);
+    background:linear-gradient(270deg, var(--accent) 0%, transparent 100%);
+    border-radius:999px;
+    opacity:.95;
+    pointer-events:none;
+    z-index:1;
+  }
+  .bar-tail::before{
+    content:'';
+    position:absolute;
+    right:0;
+    top:50%;
+    width:45%;
+    height:150%;
+    transform:translateY(-50%);
+    background:linear-gradient(270deg, rgba(255,255,255,.4), transparent);
+    border-radius:999px;
+  }
+  body[data-runner="none"] .runner{ display:none; }
+  body[data-runner="none"] .bar-tail{ display:none; }
+  .bar-track{ height:14px; border-radius:999px; background:var(--track); overflow:hidden; position:relative; }
+  .bar-fill{
+    position:relative; height:100%; width:0%;
+    background:var(--bar); border-radius:999px; box-shadow:var(--glow); overflow:hidden;
+  }
+  .bar-fill::after{
+    content:''; position:absolute; top:0; bottom:0; width:40%; left:0;
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
+    animation:shine 1.8s linear infinite;
+    will-change:transform;
+  }
+  @keyframes shine{ from{ transform:translateX(-100%); } to{ transform:translateX(250%); } }
+
+  .bar-meta{ margin-top:12px; display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:14px; }
+  .speed{ font-variant-numeric:tabular-nums; }
+
+  .actions{ margin-top:22px; display:flex; gap:10px; }
+  .btn{
+    flex:1; padding:9px 16px; border-radius:10px; border:none;
+    font-size:14px; font-weight:600; cursor:pointer; font-family:var(--font);
+    transition:transform .15s ease, filter .15s ease, opacity .15s ease;
+  }
+  .btn.primary{ background:var(--btn-primary); color:var(--btn-primary-text); box-shadow:0 10px 24px rgba(0,0,0,.15); }
+  .btn.primary:hover:not(:disabled){ transform:translateY(-1px); filter:brightness(1.06); }
+  .btn.primary:disabled{ opacity:.5; cursor:not-allowed; }
+  .btn.ghost{ background:var(--track); color:var(--text); }
+  .btn.ghost:hover:not(:disabled){ background:var(--card-border); }
+  .btn.ghost:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(10,12,20,.5);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:60;
+    opacity:0; visibility:hidden; transition:opacity .25s ease, visibility .25s ease;
+  }
+  .modal-backdrop.open{ opacity:1; visibility:visible; }
+
+  .modal{
+    width:min(440px,100%);
+    background:var(--card);
+    border:1px solid var(--card-border);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:24px;
+    color:var(--text);
+    -webkit-backdrop-filter:blur(var(--glass-blur)); backdrop-filter:blur(var(--glass-blur));
+    transform:translateY(18px) scale(.97);
+    transition:transform .25s ease;
+    will-change:transform;
+  }
+  .modal-backdrop.open .modal{ transform:translateY(0) scale(1); }
+
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .modal-title{ font-size:18px; font-weight:800; }
+  .modal-close{
+    border:none; background:var(--track); color:var(--text);
+    width:32px; height:32px; border-radius:50%;
+    font-size:20px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .18s ease;
+  }
+  .modal-close:hover{ background:var(--card-border); }
+
+  .modal-body{ display:grid; gap:20px; }
+  .modal-foot{ margin-top:24px; display:flex; justify-content:flex-end; }
+  .modal-foot .btn{ flex:none; padding:9px 26px; }
+
+  .overlay{
+    position:fixed; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:20px;
+    pointer-events:none; opacity:0; transition:opacity .35s ease; z-index:40;
+  }
+  .overlay.show{ opacity:1; }
+
+  .check{ width:130px; height:130px; filter:drop-shadow(0 10px 30px rgba(52,211,153,.5)); }
+  .check circle{ fill:none; stroke:#34d399; stroke-width:4; stroke-dasharray:151; stroke-dashoffset:151; }
+  .check path{ fill:none; stroke:#34d399; stroke-width:6; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:60; stroke-dashoffset:60; }
+  .overlay.show .check circle{ animation:drawCircle .5s ease forwards; }
+  .overlay.show .check path{ animation:drawCheck .35s ease .45s forwards; }
+  @keyframes drawCircle{ to{ stroke-dashoffset:0; } }
+  @keyframes drawCheck{ to{ stroke-dashoffset:0; } }
+
+  .done-text{
+    font-size:20px; font-weight:700; letter-spacing:4px; color:#fff;
+    background:rgba(0,0,0,.28); padding:8px 26px; border-radius:999px;
+    opacity:0; transform:translateY(10px); transition:all .4s ease;
+  }
+  .overlay.show .done-text{ opacity:1; transform:none; transition-delay:.7s; }
+
+  .confetti{ position:fixed; inset:0; pointer-events:none; z-index:45; overflow:hidden; }
+  .piece{ position:absolute; top:-24px; border-radius:3px; animation:confettiFall linear forwards; }
+  @keyframes confettiFall{
+    0%{ transform:translateY(0) rotate(0deg); opacity:1; }
+    100%{ transform:translateY(110vh) rotate(720deg); opacity:0; }
+  }
+
+  @media (max-width:560px){
+    .card{ padding:26px 20px; }
+    .percent{ font-size:26px; }
+    h1{ font-size:22px; }
+  }
+</style>
+</head>
+<body data-theme="glass" data-runner="car">
+
+  <main class="card">
+    <header class="card-head">
+      <h1>一个进度条</h1>
+      <button id="settingsBtn" class="settings-btn" aria-label="设置">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.31.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.09.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+        设置
+      </button>
+    </header>
+
+    <section class="progress-area">
+      <div class="bar-top">
+        <span class="badge" id="phase">准备就绪</span>
+        <span class="percent" id="percent">0%</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-track">
+          <div class="bar-fill" id="barFill"></div>
+        </div>
+        <span class="bar-tail" id="barTail"></span>
+        <span class="runner" id="runner"><span class="runner-body"></span></span>
+      </div>
+      <div class="bar-meta">
+        <span>瞬时速度</span>
+        <span class="speed" id="speed">0.0 MB/s</span>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button id="startBtn" class="btn primary">开始</button>
+      <button id="cancelBtn" class="btn ghost" disabled>取消</button>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <span class="modal-title" id="modalTitle">设置</span>
+        <button class="modal-close" id="modalClose" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="group">
+          <label>模拟任务</label>
+          <div class="seg" id="taskSeg">
+            <button data-task="upload" class="active">文件上传</button>
+            <button data-task="download">文件下载</button>
+            <button data-task="install">软件安装</button>
+            <button data-task="data">数据处理</button>
+          </div>
+        </div>
+        <div class="group">
+          <div class="group-head">
+            <label>最长时长</label>
+            <b class="dur" id="maxLabel">20 秒</b>
+          </div>
+          <div class="time-row">
+            <input type="range" id="maxTime" min="0" max="1000" step="1" value="0">
+            <input type="number" id="maxTimeNum" min="3" max="7200" step="1" value="20">
+            <span class="unit">秒</span>
+          </div>
+          <div class="presets">
+            <button class="preset" data-sec="30">30秒</button>
+            <button class="preset" data-sec="60">1分钟</button>
+            <button class="preset" data-sec="300">5分钟</button>
+            <button class="preset" data-sec="1800">30分钟</button>
+            <button class="preset" data-sec="3600">1小时</button>
+            <button class="preset" data-sec="7200">2小时</button>
+          </div>
+          <div class="hint">滚轮微调 · 按住 Shift 按分钟 · 按住 Ctrl 按小时</div>
+        </div>
+        <div class="group">
+          <label>视觉风格</label>
+          <div class="seg" id="themeSeg">
+            <button data-theme="dark">深色科技</button>
+            <button data-theme="light">浅色简洁</button>
+            <button data-theme="glass" class="active">玻璃拟态</button>
+          </div>
+        </div>
+        <div class="group">
+          <label>前端样式</label>
+          <div class="seg" id="runnerSeg">
+            <button data-runner="ball">小球</button>
+            <button data-runner="car" class="active">F1赛车</button>
+            <button data-runner="none">无</button>
+          </div>
+        </div>
+        <div class="group">
+          <label>完成提示音</label>
+          <div class="seg" id="soundSeg">
+            <button data-sound="arpeggio" class="active">上行琶音</button>
+            <button data-sound="ding">清脆叮咚</button>
+            <button data-sound="chord">胜利和弦</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="modalDone" class="btn primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <svg class="check" viewBox="0 0 52 52" aria-hidden="true">
+      <circle cx="26" cy="26" r="24"/>
+      <path d="M16 27 L23 34 L37 18"/>
+    </svg>
+    <div class="done-text">完成</div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+<script>
+  const EASINGS = {
+    linear: t => t,
+    easeInQuad: t => t * t,
+    easeOutQuad: t => t * (2 - t),
+    easeInOutQuad: t => t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t,
+    easeInCubic: t => t * t * t,
+    easeOutCubic: t => 1 - Math.pow(1 - t, 3),
+    easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  };
+
+  const TASKS = {
+    upload: {
+      size: [120, 900],
+      unit: 'MB/s',
+      phases: [
+        { name: '准备文件', from: 0, to: 0.05, weight: 7, easing: 'easeOutQuad' },
+        { name: '连接服务器', from: 0.05, to: 0.09, weight: 6, easing: 'easeInOutQuad' },
+        { name: '分片上传', from: 0.09, to: 0.86, weight: 55, bursty: true },
+        { name: '服务端处理', from: 0.86, to: 0.94, weight: 11, easing: 'easeInOutQuad' },
+        { name: '完整性校验', from: 0.94, to: 0.99, weight: 8, easing: 'easeInCubic' },
+        { name: '完成', from: 0.99, to: 1, weight: 4, easing: 'easeOutQuad' }
+      ]
+    },
+    download: {
+      size: [120, 900],
+      unit: 'MB/s',
+      phases: [
+        { name: '解析链接', from: 0, to: 0.03, weight: 6, easing: 'easeOutQuad' },
+        { name: '连接服务器', from: 0.03, to: 0.06, weight: 6, easing: 'easeInOutQuad' },
+        { name: '下载中', from: 0.06, to: 0.88, weight: 55, bursty: true },
+        { name: '写入磁盘', from: 0.88, to: 0.95, weight: 10, easing: 'easeInOutQuad' },
+        { name: '校验', from: 0.95, to: 0.99, weight: 8, easing: 'easeInCubic' },
+        { name: '完成', from: 0.99, to: 1, weight: 4, easing: 'easeOutQuad' }
+      ]
+    },
+    install: {
+      size: [300, 2500],
+      unit: 'MB/s',
+      phases: [
+        { name: '解压安装包', from: 0, to: 0.14, weight: 18, bursty: true },
+        { name: '复制文件', from: 0.14, to: 0.68, weight: 45, bursty: true },
+        { name: '注册组件', from: 0.68, to: 0.88, weight: 15, easing: 'easeInOutQuad' },
+        { name: '配置环境', from: 0.88, to: 0.96, weight: 9, easing: 'easeInCubic' },
+        { name: '完成', from: 0.96, to: 1, weight: 5, easing: 'easeOutQuad' }
+      ]
+    },
+    data: {
+      size: [500000, 8000000],
+      unit: '条/s',
+      phases: [
+        { name: '读取数据', from: 0, to: 0.10, weight: 10, easing: 'easeOutQuad' },
+        { name: '清洗数据', from: 0.10, to: 0.38, weight: 25, bursty: true },
+        { name: '核心计算', from: 0.38, to: 0.86, weight: 45, bursty: true },
+        { name: '汇总输出', from: 0.86, to: 0.97, weight: 10, easing: 'easeInOutQuad' },
+        { name: '完成', from: 0.97, to: 1, weight: 4, easing: 'easeOutQuad' }
+      ]
+    }
+  };
+
+  const BURST_EASINGS = ['easeInQuad', 'easeOutQuad', 'easeInOutQuad', 'easeInOutCubic', 'easeOutCubic', 'linear'];
+
+  const rand = (min, max) => min + Math.random() * (max - min);
+
+  const MIN_SEC = 3;
+  const MAX_SEC = 7200;
+
+  function secToSlider(s) {
+    return Math.log(s / MIN_SEC) / Math.log(MAX_SEC / MIN_SEC);
+  }
+  function sliderToSec(v) {
+    return MIN_SEC * Math.pow(MAX_SEC / MIN_SEC, v);
+  }
+  function formatDuration(s) {
+    s = Math.round(s);
+    if (s < 60) return s + ' 秒';
+    const totalMin = Math.floor(s / 60);
+    const sec = s % 60;
+    if (totalMin < 60) return sec ? totalMin + ' 分 ' + sec + ' 秒' : totalMin + ' 分钟';
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (m) return h + ' 小时 ' + m + ' 分';
+    return h + ' 小时';
+  }
+
+  function splitParts(total, n) {
+    let sum = 0;
+    const raw = [];
+    for (let i = 0; i < n; i++) {
+      const v = 0.2 + Math.random();
+      raw.push(v);
+      sum += v;
+    }
+    return raw.map(v => v / sum * total);
+  }
+
+  function pickEasing() {
+    return BURST_EASINGS[Math.floor(Math.random() * BURST_EASINGS.length)];
+  }
+
+  function buildTimeline(phases, maxTime) {
+    const actualTotal = maxTime * rand(0.1, 1);
+    const totalWeight = phases.reduce((s, p) => s + p.weight, 0);
+    const segments = [];
+    let t = 0;
+
+    for (const p of phases) {
+      const phaseStart = t;
+      const phaseEnd = phaseStart + actualTotal * p.weight / totalWeight;
+
+      if (p.bursty) {
+        const n = Math.floor(rand(3, 7));
+        const durs = splitParts(phaseEnd - phaseStart, n);
+        const progs = splitParts(p.to - p.from, n);
+        let from = p.from;
+        let segStart = phaseStart;
+
+        for (let i = 0; i < n; i++) {
+          const segEnd = i === n - 1 ? phaseEnd : segStart + durs[i];
+          const to = i === n - 1 ? p.to : from + progs[i];
+          segments.push({ start: segStart, end: segEnd, from, to, easing: pickEasing(), name: p.name });
+          segStart = segEnd;
+          from = to;
+        }
+      } else {
+        segments.push({ start: phaseStart, end: phaseEnd, from: p.from, to: p.to, easing: p.easing, name: p.name });
+      }
+
+      t = phaseEnd;
+    }
+
+    return { actualTotal, segments };
+  }
+
+  function progressAt(segments, elapsed) {
+    if (elapsed <= segments[0].start) return segments[0].from;
+    for (const s of segments) {
+      if (elapsed <= s.end) {
+        const local = (elapsed - s.start) / (s.end - s.start);
+        const eased = EASINGS[s.easing](Math.min(1, Math.max(0, local)));
+        return s.from + (s.to - s.from) * eased;
+      }
+    }
+    return segments[segments.length - 1].to;
+  }
+
+  function phaseAt(segments, elapsed) {
+    for (const s of segments) {
+      if (elapsed <= s.end) return s.name;
+    }
+    return segments[segments.length - 1].name;
+  }
+
+  function formatSpeed(v, unit) {
+    if (unit === '条/s') {
+      return Math.round(v).toLocaleString() + ' 条/s';
+    }
+    return v.toFixed(1) + ' MB/s';
+  }
+
+  function measureSpeed(samples, now, p) {
+    samples.push({ t: now, p: p });
+    const cutoff = now - 200;
+    while (samples.length > 2 && samples[0].t < cutoff) {
+      samples.shift();
+    }
+    if (samples.length < 2) return null;
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const dt = (last.t - first.t) / 1000;
+    if (dt < 0.05) return null;
+    return (last.p - first.p) / dt;
+  }
+
+  const body = document.body;
+  const taskButtons = document.querySelectorAll('#taskSeg button');
+  const themeButtons = document.querySelectorAll('#themeSeg button');
+  const runnerButtons = document.querySelectorAll('#runnerSeg button');
+  const soundButtons = document.querySelectorAll('#soundSeg button');
+  const maxInput = document.getElementById('maxTime');
+  const maxTimeNum = document.getElementById('maxTimeNum');
+  const maxLabel = document.getElementById('maxLabel');
+  const presetBtns = document.querySelectorAll('.preset');
+  const barFill = document.getElementById('barFill');
+  const runner = document.getElementById('runner');
+  const barTail = document.getElementById('barTail');
+  const percentEl = document.getElementById('percent');
+  const phaseEl = document.getElementById('phase');
+  const speedEl = document.getElementById('speed');
+  const startBtn = document.getElementById('startBtn');
+  const cancelBtn = document.getElementById('cancelBtn');
+  const overlay = document.getElementById('overlay');
+  const confettiEl = document.getElementById('confetti');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalClose = document.getElementById('modalClose');
+  const modalDone = document.getElementById('modalDone');
+
+  let currentTask = 'upload';
+  let maxSeconds = 20;
+  let running = false;
+  let rafId = null;
+  let startTime = 0;
+  let samples = [];
+  let speedValue = 0;
+  let currentUnit = 'MB/s';
+  let totalSize = 0;
+  let timeline = null;
+  let completeTimer = null;
+  let audioCtx = null;
+  let currentSound = 'arpeggio';
+
+  taskButtons.forEach(btn => btn.addEventListener('click', () => {
+    taskButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTask = btn.dataset.task;
+  }));
+
+  themeButtons.forEach(btn => btn.addEventListener('click', () => {
+    themeButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    body.dataset.theme = btn.dataset.theme;
+  }));
+
+  runnerButtons.forEach(btn => btn.addEventListener('click', () => {
+    runnerButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    body.dataset.runner = btn.dataset.runner;
+  }));
+
+  soundButtons.forEach(btn => btn.addEventListener('click', () => {
+    soundButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentSound = btn.dataset.sound;
+  }));
+
+  function updatePresetActive() {
+    presetBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.sec) === maxSeconds));
+  }
+
+  presetBtns.forEach(b => b.addEventListener('click', () => {
+    maxTimeNum.value = b.dataset.sec;
+    syncFromNum();
+  }));
+
+  function syncFromSlider() {
+    const sec = Math.round(sliderToSec(maxInput.value / 1000));
+    maxTimeNum.value = sec;
+    maxLabel.textContent = formatDuration(sec);
+    maxSeconds = sec;
+    updatePresetActive();
+  }
+
+  function syncFromNum() {
+    let sec = Number(maxTimeNum.value);
+    if (Number.isNaN(sec)) sec = MIN_SEC;
+    sec = Math.min(MAX_SEC, Math.max(MIN_SEC, Math.round(sec)));
+    maxTimeNum.value = sec;
+    maxInput.value = Math.round(secToSlider(sec) * 1000);
+    maxLabel.textContent = formatDuration(sec);
+    maxSeconds = sec;
+    updatePresetActive();
+  }
+
+  maxInput.addEventListener('input', syncFromSlider);
+  maxTimeNum.addEventListener('input', () => {
+    const v = Number(maxTimeNum.value);
+    if (!Number.isNaN(v)) maxLabel.textContent = formatDuration(v);
+  });
+  maxTimeNum.addEventListener('change', syncFromNum);
+  maxTimeNum.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 1 : -1;
+    const step = e.ctrlKey ? 3600 : (e.shiftKey ? 60 : 1);
+    const cur = Number(maxTimeNum.value) || MIN_SEC;
+    maxTimeNum.value = Math.min(MAX_SEC, Math.max(MIN_SEC, cur + delta * step));
+    syncFromNum();
+  }, { passive: false });
+
+  syncFromNum();
+
+  settingsBtn.addEventListener('click', () => modalBackdrop.classList.add('open'));
+  modalClose.addEventListener('click', () => modalBackdrop.classList.remove('open'));
+  modalDone.addEventListener('click', () => modalBackdrop.classList.remove('open'));
+  modalBackdrop.addEventListener('click', (e) => {
+    if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') modalBackdrop.classList.remove('open');
+  });
+
+  startBtn.addEventListener('click', start);
+  cancelBtn.addEventListener('click', cancel);
+
+  function start() {
+    if (running) return;
+    ensureAudio();
+    hideCompletion();
+    const task = TASKS[currentTask];
+    timeline = buildTimeline(task.phases, maxSeconds);
+    totalSize = rand(task.size[0], task.size[1]);
+    currentUnit = task.unit;
+
+    running = true;
+    startBtn.disabled = true;
+    cancelBtn.disabled = false;
+    barFill.style.width = '0%';
+    runner.style.left = '0%';
+    barTail.style.left = '0%';
+    barTail.style.setProperty('--tail', '40px');
+    percentEl.textContent = '0%';
+    phaseEl.textContent = timeline.segments[0].name;
+    speedEl.textContent = formatSpeed(0, currentUnit);
+    samples = [];
+    speedValue = 0;
+    startTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    const elapsed = (now - startTime) / 1000;
+    const p = progressAt(timeline.segments, elapsed);
+
+    const spd = measureSpeed(samples, now, p);
+    if (spd !== null) speedValue = spd;
+
+    const tailLen = Math.max(20, Math.min(90, speedValue * 260));
+    barTail.style.setProperty('--tail', tailLen + 'px');
+
+    barFill.style.width = (p * 100).toFixed(2) + '%';
+    runner.style.left = (p * 100).toFixed(2) + '%';
+    barTail.style.left = (p * 100).toFixed(2) + '%';
+    percentEl.textContent = Math.round(p * 100) + '%';
+    phaseEl.textContent = phaseAt(timeline.segments, elapsed);
+    speedEl.textContent = formatSpeed(speedValue * totalSize, currentUnit);
+
+    if (elapsed >= timeline.actualTotal) {
+      barFill.style.width = '100%';
+      runner.style.left = '100%';
+      barTail.style.left = '100%';
+      barTail.style.setProperty('--tail', '40px');
+      percentEl.textContent = '100%';
+      phaseEl.textContent = '完成';
+      speedEl.textContent = formatSpeed(0, currentUnit);
+      running = false;
+      startBtn.disabled = false;
+      cancelBtn.disabled = true;
+      showCompletion();
+      return;
+    }
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function cancel() {
+    if (!running) return;
+    cancelAnimationFrame(rafId);
+    running = false;
+    startBtn.disabled = false;
+    cancelBtn.disabled = true;
+    barFill.style.width = '0%';
+    runner.style.left = '0%';
+    barTail.style.left = '0%';
+    barTail.style.setProperty('--tail', '40px');
+    percentEl.textContent = '0%';
+    phaseEl.textContent = '已取消';
+    speedEl.textContent = formatSpeed(0, currentUnit);
+    hideCompletion();
+  }
+
+  function showCompletion() {
+    overlay.classList.add('show');
+    spawnConfetti();
+    playDoneSound();
+    clearTimeout(completeTimer);
+    completeTimer = setTimeout(() => overlay.classList.remove('show'), 2600);
+  }
+
+  function hideCompletion() {
+    clearTimeout(completeTimer);
+    overlay.classList.remove('show');
+    confettiEl.innerHTML = '';
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  const SOUNDS = {
+    arpeggio: { type:'sine', notes:[
+      { freq:523.25, t:0 }, { freq:659.25, t:0.12 }, { freq:783.99, t:0.24 }, { freq:1046.50, t:0.38 }
+    ]},
+    ding: { type:'sine', notes:[
+      { freq:659.25, t:0 }, { freq:523.25, t:0.16 }
+    ]},
+    chord: { type:'triangle', notes:[
+      { freq:523.25, t:0 }, { freq:659.25, t:0.02 }, { freq:783.99, t:0.04 }, { freq:1046.50, t:0.08 }
+    ]}
+  };
+
+  function playDoneSound() {
+    ensureAudio();
+    if (!audioCtx) return;
+
+    const sound = SOUNDS[currentSound] || SOUNDS.arpeggio;
+    const now = audioCtx.currentTime;
+
+    sound.notes.forEach(({ freq, t }) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = sound.type;
+      osc.frequency.value = freq;
+
+      const start = now + t;
+      const dur = 0.4;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.35, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.05);
+    });
+  }
+
+  function spawnConfetti() {
+    const colors = ['#ff5ea8', '#4f7cff', '#a06bff', '#34d399', '#ffd166', '#ff6b6b', '#39c6ff'];
+    for (let i = 0; i < 90; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'piece';
+      piece.style.left = (Math.random() * 100) + 'vw';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.animationDuration = (2.5 + Math.random() * 2) + 's';
+      piece.style.animationDelay = (Math.random() * 0.6) + 's';
+      piece.style.width = piece.style.height = (6 + Math.random() * 8) + 'px';
+      confettiEl.appendChild(piece);
+    }
+    setTimeout(() => { confettiEl.innerHTML = ''; }, 5200);
+  }
+</script>
+</body>
+</html>
